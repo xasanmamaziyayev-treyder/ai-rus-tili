@@ -73,4 +73,5 @@ if user_input := st.chat_input("Ruscha yoki o'zbekcha yozing..."):
         # Oxirida kursorni olib tashlaymiz
         message_placeholder.markdown(full_response)
     
-    st.session_state.messages.append({"role": "assistant", "content": full_response})        
+    st.session_state.messages.append({"role": "assistant", "content": full_response})
+        
