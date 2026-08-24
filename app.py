@@ -6,17 +6,16 @@ from streamlit_lottie import st_lottie
 # 1. Sahifa sozlamalari
 st.set_page_config(page_title="AI Rus Tili", page_icon="🇷🇺", layout="wide")
 
-# 2. Animatsiyani yuklash funksiyasi
+# 2. Animatsiyani yuklash
 def load_lottieurl(url: str):
     r = requests.get(url)
     if r.status_code != 200:
         return None
     return r.json()
 
-# Zamonaviy robot animatsiyasi
 lottie_bot = load_lottieurl("https://lottie.host/9326f212-32b5-412e-8da0-87a19eb189d2/r2GjU92G74.json")
 
-# 3. Yuqori qism dizayni (Ikki ustunli qilib bo'lamiz)
+# 3. Yuqori qism dizayni
 col1, col2 = st.columns([1, 4])
 with col1:
     if lottie_bot:
@@ -27,7 +26,7 @@ with col2:
 
 st.markdown("---")
 
-# 4. Chiroyli yon menyu
+# 4. Yon menyu
 with st.sidebar:
     st.markdown("### ⚙️ Sozlamalar")
     api_key = st.text_input("🔑 Gemini API Key:", type="password")
@@ -47,7 +46,6 @@ model = genai.GenerativeModel("gemini-3.6-flash", system_instruction=system_prom
 if "messages" not in st.session_state:
     st.session_state.messages = [{"role": "assistant", "content": "Привет! Я твой AI-учитель русского языка. О чём хочешь поговорить сегодня?"}]
 
-# 6. Suhbat interfeysi
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
@@ -59,10 +57,20 @@ if user_input := st.chat_input("Ruscha yoki o'zbekcha yozing..."):
 
     history = [{"role": "user" if m["role"] == "user" else "model", "parts": [m["content"]]} for m in st.session_state.messages[:-1]]
     chat = model.start_chat(history=history)
-    response = chat.send_message(user_input)
-
-    with st.chat_message("assistant"):
-        st.markdown(response.text)
     
-    st.session_state.messages.append({"role": "assistant", "content": response.text})
+    # 6. ASOSIY O'ZGARISH: So'zma-so'z (Stream) chiqarish
+    with st.chat_message("assistant"):
+        message_placeholder = st.empty()
+        full_response = ""
         
+        # stream=True orqali matnni qismlarga bo'lib olamiz
+        response = chat.send_message(user_input, stream=True)
+        for chunk in response:
+            full_response += chunk.text
+            # Matn oxiriga kursor (▌) qo'shib, yozilayotgan effektni beramiz
+            message_placeholder.markdown(full_response + "▌")
+        
+        # Oxirida kursorni olib tashlaymiz
+        message_placeholder.markdown(full_response)
+    
+    st.session_state.messages.append({"role": "assistant", "content": full_response})        
